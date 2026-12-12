@@ -1,0 +1,23 @@
+name: build-ipa
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned app
+        run: |
+          PROJ=$(find . -name UNIOX.xcodeproj | head -n 1)
+          xcodebuild -project "$PROJ" -target UNIOX -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
+      - name: Package ipa
+        run: |
+          mkdir Payload
+          cp -R build/Release-iphoneos/*.app Payload/
+          zip -qr UNIOX.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UNIOX-ipa
+          path: UNIOX.ipa
